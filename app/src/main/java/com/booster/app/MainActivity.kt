@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
             mutableStateOf(loadApps().firstOrNull { it.packageName == prefs.getString("last_game", null) })
         }
         var showPicker by remember { mutableStateOf(false) }
+        var showSettings by remember { mutableStateOf(false) }
         var search by remember { mutableStateOf("") }
         var gamesOnly by remember { mutableStateOf(true) }
         val visibleApps = apps.filter { (!gamesOnly || it.isGame) && it.label.contains(search, ignoreCase = true) }
@@ -69,7 +70,7 @@ class MainActivity : ComponentActivity() {
                             Text("АВТОЗАПУСК ИГР", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
                         }
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick = { startActivity(Intent(Settings.ACTION_SETTINGS)) }) {
+                        IconButton(onClick = { showSettings = true }) {
                             Icon(Icons.Default.Settings, "Настройки", tint = Muted)
                         }
                     }
@@ -131,6 +132,39 @@ class MainActivity : ComponentActivity() {
                         "Важно: Android не даёт стороннему приложению менять кадры другой игры, растягивать её изображение или снижать качество её текстур. Бустер не будет имитировать эти функции и не закрывает приложения принудительно.",
                         color = Muted, fontSize = 10.sp, lineHeight = 15.sp,
                         modifier = Modifier.padding(bottom = 16.dp)
+                    )
+                }
+
+                if (showSettings) {
+                    AlertDialog(
+                        onDismissRequest = { showSettings = false },
+                        title = { Text("Настройки Бустера", color = MainText) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("Плавающее окно и растяжение", color = Cyan, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "На твоих скриншотах игра открыта в плавающем окне HyperOS. Бустер запускает игру и уходит в фон автоматически. Самостоятельно включить режим плавающего окна или менять размер чужого окна Android стороннему приложению не разрешает.",
+                                    color = MainText, fontSize = 13.sp
+                                )
+                                Text(
+                                    "Как открыть игру в окне: запусти её из Бустера → открой список недавних приложений → нажми на значок Standoff 2 → выбери «Плавающее окно» (если этот пункт доступен на твоей версии HyperOS). Размер окна меняется средствами HyperOS.",
+                                    color = Muted, fontSize = 12.sp
+                                )
+                                Text(
+                                    "Профили 4:3 / 16:9 и изменение качества текстур нельзя применить к Standoff 2 из обычного APK без поддержки системы или самой игры. Поэтому здесь нет фальшивых переключателей.",
+                                    color = Muted, fontSize = 12.sp
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = { showSettings = false; apps = loadApps() }) {
+                                Text("Обновить список игр", color = Cyan)
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showSettings = false }) { Text("Закрыть", color = Cyan) }
+                        },
+                        containerColor = Panel
                     )
                 }
 
