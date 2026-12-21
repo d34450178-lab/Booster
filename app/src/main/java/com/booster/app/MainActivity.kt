@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth().clickable { showPicker = true }
                     ) {
                         Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(52.dp).background(Color(0xFF22344E), 16.dp), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(52.dp).background(Color(0xFF22344E), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Default.SportsEsports, null, tint = Cyan, modifier = Modifier.size(27.dp))
                             }
                             Spacer(Modifier.width(14.dp))
