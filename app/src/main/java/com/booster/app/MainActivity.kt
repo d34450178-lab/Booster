@@ -26,9 +26,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val Night = Color(0xFF080D19)
-private val Panel = Color(0xFF121D31)
+private val Panel = Color(0xFF142238)
 private val Cyan = Color(0xFF4DE3F5)
-private val Muted = Color(0xFF93A4BD)
+private val Muted = Color(0xFFB2C0D4)
+private val MainText = Color(0xFFF3F7FF)
+
+private val aspectOptions = listOf("Оригинал", "4:3", "16:9", "18:9", "20:9", "21:9")
 
 data class GameApp(val label: String, val packageName: String)
 
@@ -42,140 +45,284 @@ class MainActivity : ComponentActivity() {
     private fun BoosterScreen() {
         var apps by remember { mutableStateOf(loadApps()) }
         var selected by remember { mutableStateOf<GameApp?>(null) }
-        var blur by remember { mutableStateOf(false) }
-        var optimize by remember { mutableStateOf(true) }
         var showPicker by remember { mutableStateOf(false) }
+        var showAspectPicker by remember { mutableStateOf(false) }
+        var showBlurInfo by remember { mutableStateOf(false) }
+        var showOptimizeInfo by remember { mutableStateOf(false) }
+        var aspect by remember { mutableStateOf("Оригинал") }
 
         MaterialTheme(
             colorScheme = darkColorScheme(
-                background = Night, surface = Panel, primary = Cyan,
-                onBackground = Color.White, onSurface = Color.White
+                background = Night,
+                surface = Panel,
+                primary = Cyan,
+                onBackground = MainText,
+                onSurface = MainText,
+                onPrimary = Night
             )
         ) {
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color(0xFF101D36), Night, Color(0xFF070A12)))
-                )
-            ) {
-                Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 22.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 28.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            CompositionLocalProvider(LocalContentColor provides MainText) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(listOf(Color(0xFF132541), Night, Color(0xFF070A12)))
+                    )
+                ) {
+                    Column(
+                        Modifier.fillMaxSize().statusBarsPadding()
+                            .navigationBarsPadding().padding(horizontal = 22.dp)
                     ) {
-                        Box(
-                            Modifier.size(44.dp).background(Cyan.copy(alpha = .14f), CircleShape),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 28.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Bolt, null, tint = Cyan, modifier = Modifier.size(27.dp))
+                            Box(
+                                Modifier.size(48.dp).background(Cyan.copy(alpha = .16f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Bolt, null, tint = Cyan, modifier = Modifier.size(29.dp))
+                            }
+                            Spacer(Modifier.width(13.dp))
+                            Column {
+                                Text("БУСТЕР", color = MainText, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                                Text("ИГРОВОЙ РЕЖИМ", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            IconButton(onClick = { openSystemSettings() }) {
+                                Icon(Icons.Default.Settings, "Настройки", tint = Muted)
+                            }
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text("БУСТЕР", fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                            Text("ИГРОВОЙ РЕЖИМ", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+
+                        Text("Готов к игре?", color = MainText, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Выбери игру и настрой отображение.",
+                            color = Muted,
+                            modifier = Modifier.padding(top = 6.dp, bottom = 22.dp)
+                        )
+
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Panel),
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier.fillMaxWidth().clickable { showPicker = true }
+                        ) {
+                            Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier.size(54.dp).background(Color(0xFF263B59), RoundedCornerShape(16.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.SportsEsports, null, tint = Cyan, modifier = Modifier.size(28.dp))
+                                }
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("ВЫБРАННАЯ ИГРА", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+                                    Text(
+                                        selected?.label ?: "Выбрать игру",
+                                        color = MainText,
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                                Icon(Icons.Default.ChevronRight, null, tint = Cyan)
+                            }
                         }
+
+                        Text(
+                            "ИЗОБРАЖЕНИЕ И ПРОИЗВОДИТЕЛЬНОСТЬ",
+                            color = Muted, fontSize = 10.sp, letterSpacing = 1.4.sp,
+                            modifier = Modifier.padding(top = 27.dp, bottom = 12.dp)
+                        )
+
+                        InfoRow(
+                            icon = Icons.Default.AutoAwesome,
+                            title = "Motion Blur",
+                            subtitle = "Пока недоступен: нужен захват экрана",
+                            action = "Подробнее",
+                            onClick = { showBlurInfo = true }
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        InfoRow(
+                            icon = Icons.Default.Tune,
+                            title = "Подготовка устройства",
+                            subtitle = "Открыть системные настройки",
+                            action = "Открыть",
+                            onClick = { showOptimizeInfo = true }
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Panel),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth().clickable { showAspectPicker = true }
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 17.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.AspectRatio, null, tint = Cyan, modifier = Modifier.size(24.dp))
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("Растяжение / формат экрана", color = MainText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                    Text("Выбрано: $aspect", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                                }
+                                Icon(Icons.Default.ChevronRight, null, tint = Cyan)
+                            }
+                        }
+
                         Spacer(Modifier.weight(1f))
-                        IconButton(onClick = {
-                            startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
-                        }) { Icon(Icons.Default.Settings, "Настройки", tint = Muted) }
-                    }
-
-                    Text("Готов к игре?", fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("Выбери игру и подготовь устройство.", color = Muted, modifier = Modifier.padding(top = 6.dp, bottom = 22.dp))
-
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = .96f)),
-                        shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.fillMaxWidth().clickable { showPicker = true }
-                    ) {
-                        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(52.dp).background(Color(0xFF22344E), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.SportsEsports, null, tint = Cyan, modifier = Modifier.size(27.dp))
-                            }
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("ВЫБРАННАЯ ИГРА", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
-                                Text(selected?.label ?: "Выбрать игру", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
-                            }
-                            Icon(Icons.Default.ChevronRight, null, tint = Cyan)
+                        Button(
+                            onClick = {
+                                val game = selected
+                                if (game != null) {
+                                    val launch = packageManager.getLaunchIntentForPackage(game.packageName)
+                                    if (launch != null) startActivity(launch)
+                                } else showPicker = true
+                            },
+                            enabled = selected != null,
+                            modifier = Modifier.fillMaxWidth().height(58.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Cyan,
+                                contentColor = Night,
+                                disabledContainerColor = Color(0xFF26364B),
+                                disabledContentColor = Muted
+                            )
+                        ) {
+                            Icon(Icons.Default.PlayArrow, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("ЗАПУСТИТЬ ИГРУ", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         }
+                        Text(
+                            "Важно: приложение не может само изменить FPS, графику или пропорции изображения внутри другой игры. Выбор формата пока служит настройкой-подсказкой; применить его можно только средствами системы, если HyperOS это поддерживает.",
+                            color = Muted, fontSize = 10.sp, lineHeight = 15.sp,
+                            modifier = Modifier.padding(top = 12.dp, bottom = 14.dp)
+                        )
                     }
 
-                    Text("ПАРАМЕТРЫ", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp,
-                        modifier = Modifier.padding(top = 28.dp, bottom = 12.dp))
-
-                    SettingRow(
-                        icon = Icons.Default.AutoAwesome,
-                        title = "Motion Blur",
-                        subtitle = "Эффект размытия движения",
-                        checked = blur,
-                        onChecked = { blur = it }
-                    )
-                    SettingRow(
-                        icon = Icons.Default.Tune,
-                        title = "Подготовка устройства",
-                        subtitle = "Быстрый переход к системным настройкам",
-                        checked = optimize,
-                        onChecked = { optimize = it }
-                    )
-
-                    Spacer(Modifier.weight(1f))
-                    Button(
-                        onClick = {
-                            val game = selected
-                            if (game != null) {
-                                val launch = packageManager.getLaunchIntentForPackage(game.packageName)
-                                if (launch != null) startActivity(launch)
-                            } else showPicker = true
-                        },
-                        enabled = selected != null,
-                        modifier = Modifier.fillMaxWidth().height(58.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Night, disabledContainerColor = Color(0xFF26364B))
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("ЗАПУСТИТЬ ИГРУ", fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    }
-                    Text(
-                        "Важно: приложение не может принудительно менять FPS или графику другой игры. Motion Blur пока отображается как настройка интерфейса и не накладывает эффект на игру.",
-                        color = Muted, fontSize = 10.sp, lineHeight = 15.sp,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 18.dp)
-                    )
-                }
-
-                if (showPicker) {
-                    AlertDialog(
-                        onDismissRequest = { showPicker = false },
-                        title = { Text("Выбери игру") },
-                        text = {
-                            if (apps.isEmpty()) Text("Не удалось найти приложения с ярлыками запуска.")
-                            else LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                                items(apps) { app ->
-                                    Row(
-                                        Modifier.fillMaxWidth().clickable {
-                                            selected = app
-                                            showPicker = false
-                                        }.padding(vertical = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(Icons.Default.Apps, null, tint = Cyan)
-                                        Spacer(Modifier.width(12.dp))
-                                        Text(app.label, modifier = Modifier.weight(1f))
-                                        if (selected?.packageName == app.packageName) Icon(Icons.Default.Check, null, tint = Cyan)
+                    if (showPicker) {
+                        AlertDialog(
+                            onDismissRequest = { showPicker = false },
+                            title = { Text("Выбери игру", color = MainText) },
+                            text = {
+                                if (apps.isEmpty()) Text("Не удалось найти приложения с ярлыками запуска.", color = Muted)
+                                else LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                                    items(apps) { app ->
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable {
+                                                selected = app
+                                                showPicker = false
+                                            }.padding(vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Default.Apps, null, tint = Cyan)
+                                            Spacer(Modifier.width(12.dp))
+                                            Text(app.label, color = MainText, modifier = Modifier.weight(1f))
+                                            if (selected?.packageName == app.packageName) {
+                                                Icon(Icons.Default.Check, null, tint = Cyan)
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                        },
-                        confirmButton = {
-                            TextButton(onClick = { apps = loadApps() }) { Text("Обновить") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showPicker = false }) { Text("Закрыть") }
-                        },
-                        containerColor = Panel
-                    )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { apps = loadApps() }) { Text("Обновить", color = Cyan) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showPicker = false }) { Text("Закрыть", color = Cyan) }
+                            },
+                            containerColor = Panel,
+                            titleContentColor = MainText,
+                            textContentColor = MainText
+                        )
+                    }
+
+                    if (showAspectPicker) {
+                        AlertDialog(
+                            onDismissRequest = { showAspectPicker = false },
+                            title = { Text("Формат изображения", color = MainText) },
+                            text = {
+                                Column {
+                                    aspectOptions.forEach { option ->
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable {
+                                                aspect = option
+                                                showAspectPicker = false
+                                            }.padding(vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            RadioButton(
+                                                selected = aspect == option,
+                                                onClick = {
+                                                    aspect = option
+                                                    showAspectPicker = false
+                                                },
+                                                colors = RadioButtonDefaults.colors(selectedColor = Cyan)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(option, color = MainText)
+                                        }
+                                    }
+                                    Text(
+                                        "Это пока сохраняет выбранный формат в Бустере, но не растягивает картинку игры. Android не разрешает обычному приложению менять чужой игровой кадр.",
+                                        color = Muted, fontSize = 11.sp, lineHeight = 16.sp,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showAspectPicker = false }) { Text("Готово", color = Cyan) }
+                            },
+                            containerColor = Panel
+                        )
+                    }
+
+                    if (showBlurInfo) {
+                        AlertDialog(
+                            onDismissRequest = { showBlurInfo = false },
+                            title = { Text("Motion Blur", color = MainText) },
+                            text = {
+                                Text(
+                                    "Сейчас эффект не применяется. Чтобы размывать изображение другой игры, нужен захват экрана через системное разрешение Android. Это может добавить задержку и снизить FPS, поэтому я не буду выдавать обычный переключатель за работающий эффект.",
+                                    color = Muted
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showBlurInfo = false }) { Text("Понятно", color = Cyan) }
+                            },
+                            containerColor = Panel
+                        )
+                    }
+
+                    if (showOptimizeInfo) {
+                        AlertDialog(
+                            onDismissRequest = { showOptimizeInfo = false },
+                            title = { Text("Подготовка устройства", color = MainText) },
+                            text = {
+                                Text(
+                                    "Бустер не может безопасно закрывать любые фоновые процессы или гарантировать прирост FPS. Можно открыть настройки Android и вручную включить доступные режимы производительности, отключить энергосбережение и проверить частоту экрана.",
+                                    color = Muted
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showOptimizeInfo = false
+                                    openSystemSettings()
+                                }) { Text("Открыть настройки", color = Cyan) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showOptimizeInfo = false }) { Text("Закрыть", color = Cyan) }
+                            },
+                            containerColor = Panel
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    private fun openSystemSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
         }
     }
 
@@ -190,29 +337,29 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SettingRow(
+private fun InfoRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
-    checked: Boolean,
-    onChecked: (Boolean) -> Unit
+    action: String,
+    onClick: () -> Unit
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = Panel.copy(alpha = .9f)),
+        colors = CardDefaults.cardColors(containerColor = Panel),
         shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, null, tint = Cyan, modifier = Modifier.size(23.dp))
+            Icon(icon, null, tint = Cyan, modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(subtitle, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                Text(title, color = MainText, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(subtitle, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
             }
-            Switch(checked = checked, onCheckedChange = onChecked)
+            Text(action, color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
