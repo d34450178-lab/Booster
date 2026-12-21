@@ -48,6 +48,7 @@ class MainActivity : ComponentActivity() {
         var showPicker by remember { mutableStateOf(false) }
         var showAspectPicker by remember { mutableStateOf(false) }
         var showBlurInfo by remember { mutableStateOf(false) }
+        var blurActive by remember { mutableStateOf(false) }
         var showOptimizeInfo by remember { mutableStateOf(false) }
         var aspect by remember { mutableStateOf("Оригинал") }
 
@@ -133,11 +134,21 @@ class MainActivity : ComponentActivity() {
                         )
 
                         InfoRow(
-                            icon = Icons.Default.AutoAwesome,
-                            title = "Motion Blur",
-                            subtitle = "Пока недоступен: нужен захват экрана",
-                            action = "Подробнее",
-                            onClick = { showBlurInfo = true }
+                            icon = Icons.Default.BlurOn,
+                            title = "Супер мыло",
+                            subtitle = if (blurActive) "Системное размытие включено" else "Размытие экрана через плавающее окно",
+                            action = if (blurActive) "Выключить" else "Включить",
+                            onClick = {
+                                if (blurActive) {
+                                    startService(Intent(this@MainActivity, BlurOverlayService::class.java).setAction(BlurOverlayService.ACTION_STOP))
+                                    blurActive = false
+                                } else if (!Settings.canDrawOverlays(this@MainActivity)) {
+                                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                                } else {
+                                    startService(Intent(this@MainActivity, BlurOverlayService::class.java).setAction(BlurOverlayService.ACTION_START))
+                                    blurActive = true
+                                }
+                            }
                         )
                         Spacer(Modifier.height(10.dp))
                         InfoRow(
@@ -277,10 +288,10 @@ class MainActivity : ComponentActivity() {
                     if (showBlurInfo) {
                         AlertDialog(
                             onDismissRequest = { showBlurInfo = false },
-                            title = { Text("Motion Blur", color = MainText) },
+                            title = { Text("Супер мыло", color = MainText) },
                             text = {
                                 Text(
-                                    "Сейчас эффект не применяется. Чтобы размывать изображение другой игры, нужен захват экрана через системное разрешение Android. Это может добавить задержку и снизить FPS, поэтому я не буду выдавать обычный переключатель за работающий эффект.",
+                                    "Супер мыло использует системное размытие фона плавающего окна Android. Разреши Бустеру показываться поверх других приложений. Если HyperOS отключила размытие окон, эффект может быть недоступен. Это размывает изображение целиком, а не меняет текстуры игры.",
                                     color = Muted
                                 )
                             },
