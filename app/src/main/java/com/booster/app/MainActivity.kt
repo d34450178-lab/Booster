@@ -150,8 +150,28 @@ class MainActivity : ComponentActivity() {
                                     "Как открыть игру в окне: запусти её из Бустера → открой список недавних приложений → нажми на значок Standoff 2 → выбери «Плавающее окно» (если этот пункт доступен на твоей версии HyperOS). Размер окна меняется средствами HyperOS.",
                                     color = Muted, fontSize = 12.sp
                                 )
+                                Text("Быстрые действия", color = Cyan, fontWeight = FontWeight.Bold)
+                                TextButton(onClick = {
+                                    val pkg = selected?.packageName
+                                    if (pkg != null) {
+                                        try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$pkg"))) }
+                                        catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.BatteryChargingFull, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Настройки игры и батареи")
+                                }
+                                TextButton(onClick = {
+                                    try { startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS)) }
+                                    catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                                }) {
+                                    Icon(Icons.Default.DisplaySettings, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Настройки экрана телефона")
+                                }
                                 Text(
-                                    "Профили 4:3 / 16:9 и изменение качества текстур нельзя применить к Standoff 2 из обычного APK без поддержки системы или самой игры. Поэтому здесь нет фальшивых переключателей.",
+                                    "Для плавающего окна: запусти игру → открой Недавние приложения → нажми значок Standoff 2 → выбери «Плавающее окно». Размер меняет HyperOS. Сам Бустер не может менять размер чужого окна или качество игровых текстур без системного доступа.",
                                     color = Muted, fontSize = 12.sp
                                 )
                             }
